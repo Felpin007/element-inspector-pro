@@ -1,0 +1,275 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Element Inspector Pro</title>
+  <link rel="stylesheet" href="popup.css">
+</head>
+<body>
+  <div class="container">
+    <!-- Header -->
+    <header class="header">
+      <h1>🎯 Element Inspector Pro</h1>
+      <p class="subtitle">Selecione → copie → cole → aplique</p>
+    </header>
+
+    <!-- Controles principais -->
+    <div class="controls">
+      <button id="toggleInspector" class="btn btn-primary">
+        <span class="icon">🔍</span>
+        <span class="text">Ativar Seletor</span>
+      </button>
+      <button id="selectFullPage" class="btn btn-secondary">
+        <span class="icon">🧩</span>
+        <span class="text">Selecionar Página</span>
+      </button>
+      <button id="clearSelection" class="btn btn-secondary">
+        <span class="icon">🗑️</span>
+        <span class="text">Limpar</span>
+      </button>
+    </div>
+    <div class="hint">Dica: segure <strong>Shift</strong> para selecionar vários elementos</div>
+
+    <!-- Info do elemento selecionado -->
+    <div id="elementInfo" class="element-info hidden">
+      <div class="info-header">
+        <span class="tag-name" id="tagName"></span>
+        <span class="element-path" id="elementPath"></span>
+      </div>
+      <div class="selection-meta">
+        <span class="selection-type" id="selectionType"></span>
+        <span class="selection-count" id="selectionCount"></span>
+      </div>
+      <div class="info-details">
+        <span id="elementClasses"></span>
+        <span id="elementId"></span>
+      </div>
+      <details class="selection-details" id="selectionDetails">
+        <summary>Ver seleção</summary>
+        <div id="selectionList"></div>
+      </details>
+    </div>
+
+    <!-- Tabs -->
+    <div class="tabs">
+      <button class="tab active" data-tab="prompt">🤖 IA</button>
+      <button class="tab" data-tab="html">📄 HTML</button>
+      <button class="tab" data-tab="css">🎨 CSS</button>
+      <button class="tab" data-tab="editor">✏️ Editor</button>
+      <button class="tab" data-tab="saved">💾 Salvos</button>
+      <button class="tab" data-tab="settings">⚙️ Config</button>
+    </div>
+
+    <!-- Conteúdo HTML -->
+    <div id="tab-html" class="tab-content">
+      <div class="code-header">
+        <span>HTML do Elemento</span>
+        <button class="btn-copy" id="copyHtml">📋 Copiar</button>
+      </div>
+      <pre class="code-block"><code id="htmlCode">Selecione um elemento...</code></pre>
+    </div>
+
+    <!-- Conteúdo CSS -->
+    <div id="tab-css" class="tab-content">
+      <div class="code-header">
+        <span>CSS Computado</span>
+        <button class="btn-copy" id="copyCss">📋 Copiar</button>
+      </div>
+      <pre class="code-block css-code"><code id="cssCode">Selecione um elemento...</code></pre>
+    </div>
+
+    <!-- Prompt IA -->
+    <div id="tab-prompt" class="tab-content active">
+      <div class="prompt-section">
+        <div class="code-header">
+          <span>Prompt gerado</span>
+          <button class="btn-copy" id="copyPrompt">📋 Copiar prompt completo</button>
+        </div>
+
+        <div class="prompt-input">
+          <label>O que você quer mudar ou adicionar?</label>
+          <textarea id="userRequest" placeholder="Ex: Deixe o botão mais chamativo, com fundo gradiente e sombra"></textarea>
+        </div>
+
+        <details class="prompt-details">
+          <summary>Ver prompt completo</summary>
+          <pre class="code-block"><code id="promptCode">Selecione um elemento...</code></pre>
+        </details>
+      </div>
+
+      <div class="ai-response">
+        <div class="code-header">
+          <span>Resposta da IA (cole aqui)</span>
+          <div class="ai-response-actions">
+            <button class="btn-copy" id="copyAiResponse">📋 Copiar</button>
+            <button class="btn-small" id="sendToEditor">➡️ Enviar ao Editor</button>
+            <button class="btn-small btn-success" id="applyAiCss">⚡ Aplicar CSS</button>
+            <button class="btn-small btn-primary" id="applyAiCssSave">💾 Aplicar + salvar</button>
+          </div>
+        </div>
+        <textarea id="aiResponse" placeholder="Cole o código gerado pela IA..."></textarea>
+      </div>
+    </div>
+
+    <!-- Editor de CSS -->
+    <div id="tab-editor" class="tab-content">
+      <div class="editor-section">
+        <h3>🎨 Editor de CSS Avançado</h3>
+        
+        <!-- Modo de aplicação -->
+        <div class="mode-selector">
+          <label class="mode-option">
+            <input type="radio" name="applyMode" value="stylesheet" checked>
+            <span class="mode-label">
+              <strong>📜 Style Tag</strong>
+              <small>Suporta :hover, :focus, media queries</small>
+            </span>
+          </label>
+          <label class="mode-option">
+            <input type="radio" name="applyMode" value="inline">
+            <span class="mode-label">
+              <strong>🔧 Inline</strong>
+              <small>Aplica direto no elemento</small>
+            </span>
+          </label>
+        </div>
+
+        <!-- Nome da regra (para mode stylesheet) -->
+        <div class="rule-name-input" id="ruleNameContainer">
+          <label>Nome da regra:</label>
+          <input type="text" id="ruleName" placeholder="minha-regra-1">
+        </div>
+
+        <!-- Editor de CSS COMPLETO -->
+        <div class="css-editor-container">
+          <label>Cole o CSS completo (com seletores):</label>
+          <textarea id="cssEditor" placeholder="/* Cole aqui o CSS completo da IA */
+
+.meu-seletor {
+  color: red;
+  background: blue;
+}
+
+.meu-seletor:hover {
+  color: green;
+}"></textarea>
+        </div>
+
+        <!-- Controles do editor -->
+        <div class="editor-controls">
+          <button id="applyStyles" class="btn btn-success">
+            ✨ Aplicar CSS
+          </button>
+          <button id="removeStyles" class="btn btn-danger">
+            ❌ Remover CSS
+          </button>
+          <button id="saveRule" class="btn btn-primary">
+            💾 Salvar Regra
+          </button>
+        </div>
+
+        <!-- Seletor do elemento (para modo inline) -->
+        <div class="inline-selector-section hidden" id="inlineSelectorSection">
+          <label>Seletor CSS (para modo inline):</label>
+          <div class="selector-input">
+            <input type="text" id="customSelector" placeholder=".classe, #id, tag">
+            <button id="useSelectedSelector" class="btn-small">Usar Selecionado</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- CSS Injetados ativos -->
+      <div class="active-styles">
+        <h4>🎨 CSS Ativos na Página:</h4>
+        <div id="activeStylesList">
+          <p class="no-styles">Nenhum CSS injetado ainda...</p>
+        </div>
+        <button id="removeAllStyles" class="btn btn-danger btn-small">
+          🗑️ Remover Todos
+        </button>
+      </div>
+
+      <!-- Regras rápidas -->
+      <div class="quick-rules">
+        <h4>⚡ Regras Rápidas:</h4>
+        <div class="quick-buttons">
+          <button class="quick-btn" data-css="display: none;">Esconder</button>
+          <button class="quick-btn" data-css="visibility: hidden;">Invisível</button>
+          <button class="quick-btn" data-css="opacity: 0.5;">50% Opaco</button>
+          <button class="quick-btn" data-css="border: 2px solid red;">Borda Vermelha</button>
+          <button class="quick-btn" data-css="background: yellow;">Fundo Amarelo</button>
+          <button class="quick-btn" data-css="color: red;">Texto Vermelho</button>
+          <button class="quick-btn" data-css="font-size: 20px;">Fonte 20px</button>
+          <button class="quick-btn" data-css="position: fixed; top: 0; left: 0; z-index: 9999;">Fixar Topo</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Regras Salvas -->
+    <div id="tab-saved" class="tab-content">
+      <div class="saved-header">
+        <h3>💾 Regras Salvas</h3>
+        <button id="exportRules" class="btn-small">📤 Exportar</button>
+        <button id="importRules" class="btn-small">📥 Importar</button>
+        <input type="file" id="importFile" accept=".json" hidden>
+      </div>
+      <div id="savedRulesList" class="saved-rules-list">
+        <p class="no-rules">Nenhuma regra salva ainda...</p>
+      </div>
+      <div class="saved-controls">
+        <button id="applyAllSaved" class="btn btn-success">
+          ✨ Aplicar Todas
+        </button>
+        <button id="clearAllSaved" class="btn btn-danger">
+          🗑️ Limpar Todas
+        </button>
+      </div>
+    </div>
+
+    <!-- Configurações -->
+    <div id="tab-settings" class="tab-content">
+      <div class="settings-section">
+        <h3>🤖 Prompt & IA</h3>
+        <label class="settings-option">
+          <input type="checkbox" id="pageCssOnly" checked>
+          Quando for página inteira, exigir resposta só em CSS
+        </label>
+        <label class="settings-option">
+          <input type="checkbox" id="smartEditHtml">
+          Experimental: editar HTML de forma inteligente (sem HTML completo)
+        </label>
+        <label class="settings-option">
+          <input type="checkbox" id="smartEditCss">
+          Experimental: editar CSS de forma inteligente (sem CSS completo)
+        </label>
+        <label class="settings-option">
+          <input type="checkbox" id="autoOpenIa" checked>
+          Abrir aba IA automaticamente após selecionar
+        </label>
+      </div>
+
+      <div class="settings-section">
+        <h3>🎨 Visualização de CSS</h3>
+        <label class="settings-option">
+          <input type="checkbox" id="includeInherited" checked>
+          Incluir herdados
+        </label>
+        <label class="settings-option">
+          <input type="checkbox" id="includeDefaults">
+          Incluir padrões
+        </label>
+        <label class="settings-option">
+          <input type="checkbox" id="groupByType" checked>
+          Agrupar por tipo
+        </label>
+      </div>
+    </div>
+
+    <!-- Status -->
+    <div id="status" class="status hidden"></div>
+  </div>
+
+  <script src="popup.js"></script>
+</body>
+</html>
